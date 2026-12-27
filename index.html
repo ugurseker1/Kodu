@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Koşu">
+<title>Koşu Hesaplayıcı</title>
+<meta name="claude:search" content="Koşucular için Türkçe pace, VDOT ve yarış süresi tahmin hesaplayıcısı. Mesafe ve süre girilerek tempo, VDOT, antrenman tempoları ve yeni mesafe için tahmini süre bulunur.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14202b;--mut:#5b6976;--line:#cfd7de;--acc:#b23a2b;--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10171e;--card:#1a242e;--ink:#eaf0f5;--mut:#98a7b5;--line:#33424f;--acc:#ff7a66;--on:#10171e;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10171e;--card:#1a242e;--ink:#eaf0f5;--mut:#98a7b5;--line:#33424f;--acc:#ff7a66;--on:#10171e;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:16px}
+h1{font-size:24px;margin:4px 0 12px}
+h2{font-size:16px;margin:20px 0 8px}
+.tabs,.seg{display:flex;gap:4px;margin-bottom:12px}
+button{flex:1;padding:10px 4px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+fieldset{border:0;padding:0;margin:0 0 12px}
+legend{color:var(--mut);padding:0 0 4px}
+.row{display:flex;gap:8px}
+input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:18px}
+.out{background:var(--card);border-left:6px solid var(--acc);border-radius:8px;padding:14px 16px;margin-top:8px}
+.big{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:8px 0;border-bottom:1px solid var(--line)}
+td+td{text-align:right}
+p.note{color:var(--mut);font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Koşu Hesaplayıcı</h1>
+<div class="tabs" id="tabs">
+<button data-t="pace">Pace</button><button data-t="vdot">VDOT</button><button data-t="pred">Tahmin</button>
+</div>
+
+<section id="pace">
+<div class="seg" id="mode"><button data-m="p">Pace bul</button><button data-m="t">Süre bul</button><button data-m="d">Mesafe bul</button></div>
+<fieldset id="fd"><legend>Mesafe (km)</legend><input id="d" inputmode="decimal" placeholder="10"></fieldset>
+<fieldset id="ft"><legend>Süre (saat, dakika, saniye)</legend><div class="row"><input id="th" inputmode="numeric" placeholder="sa" aria-label="saat"><input id="tm" inputmode="numeric" placeholder="dk" aria-label="dakika"><input id="ts" inputmode="numeric" placeholder="sn" aria-label="saniye"></div></fieldset>
+<fieldset id="fp"><legend>Pace (dakika, saniye / km)</legend><div class="row"><input id="pm" inputmode="numeric" placeholder="dk" aria-label="pace dakika"><input id="ps" inputmode="numeric" placeholder="sn" aria-label="pace saniye"></div></fieldset>
+<div class="out" id="paceOut"></div>
+</section>
+
+<section id="last">
+<fieldset><legend>Son koşu mesafesi (km)</legend><input id="ld" inputmode="decimal" placeholder="5"></fieldset>
+<fieldset><legend>Son koşu süresi</legend><div class="row"><input id="lh" inputmode="numeric" placeholder="sa" aria-label="saat"><input id="lm" inputmode="numeric" placeholder="dk" aria-label="dakika"><input id="ls" inputmode="numeric" placeholder="sn" aria-label="saniye"></div></fieldset>
+</section>
+
+<section id="vdot"><div class="out" id="vOut"></div><div id="zones"></div></section>
+
+<section id="pred">
+<fieldset><legend>Sonraki koşu mesafesi (km)</legend><input id="nd" inputmode="decimal" placeholder="10"></fieldset>
+<div class="seg" id="quick"><button data-k="5">5K</button><button data-k="10">10K</button><button data-k="21.0975">Yarı</button><button data-k="42.195">Maraton</button></div>
+<div class="out" id="prOut"></div>
+<p class="note">Tahmin, son koşunun tam eforla (yarış veya test) koşulduğunu varsayar. Rahat bir antrenman girersen sonuç gerçek potansiyelinden yavaş çıkar. Uzun mesafe tahmini ancak yeterli dayanıklılık antrenmanıyla tutar.</p>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const num=i=>parseFloat($(i).value.replace(',','.'))||0;
+const hms=(h,m,s)=>num(h)*3600+num(m)*60+num(s);
+const fmt=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+// Daniels–Gilbert: d metre, t dakika
+const vdot=(d,t)=>{const v=d/t;return(-4.6+.182258*v+.000104*v*v)/(.8+.1894393*Math.exp(-.012778*t)+.2989558*Math.exp(-.1932605*t))};
+const predict=(vd,d)=>{let a=d/1000,b=d/40;for(let i=0;i<60;i++){const m=(a+b)/2;vdot(d,m)>vd?a=m:b=m}return a*60};
+const paceAt=vo2=>1000/((-.182258+Math.sqrt(.182258**2+4*.000104*(vo2+4.6)))/(2*.000104))*60;
+let tab='pace',mode='p';
+const out=(v,l)=>'<div class="big">'+v+'</div>'+l;
+function draw(){
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab);
+ for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===mode);
+ $('pace').hidden=tab!=='pace';$('last').hidden=tab==='pace';$('vdot').hidden=tab!=='vdot';$('pred').hidden=tab!=='pred';
+ $('fd').hidden=mode==='d';$('ft').hidden=mode==='t';$('fp').hidden=mode==='p';
+ const d=num('d'),t=hms('th','tm','ts'),p=num('pm')*60+num('ps');
+ let r='Değerleri gir, sonuç burada görünür.';
+ if(mode==='p'&&d>0&&t>0)r=out(fmt(t/d),'dk/km, '+(d/t*3600).toFixed(2)+' km/sa');
+ if(mode==='t'&&d>0&&p>0)r=out(fmt(d*p),'toplam süre');
+ if(mode==='d'&&t>0&&p>0)r=out((t/p).toFixed(2),'km');
+ $('paceOut').innerHTML=r;
+ const km=num('ld'),s=hms('lh','lm','ls'),n=num('nd');
+ const pace=s/km,ok=km>=1.5&&s>=210&&pace>=150&&pace<=900;
+ const need=km>0&&s>0?'VDOT için en az 1,5 km ve 3:30 süre gerekir; pace 2:30 ile 15:00 dk/km arasında olmalı.':'Son koşunun mesafesini ve süresini gir.';
+ const vd=ok?vdot(km*1000,s/60):0;
+ $('vOut').innerHTML=ok?out(vd.toFixed(1),'VDOT, pace '+fmt(pace)+' dk/km'):need;
+ $('zones').innerHTML=ok?'<h2>Antrenman tempoları (dk/km)</h2><table>'+[['Kolay (E)',fmt(paceAt(vd*.74))+' – '+fmt(paceAt(vd*.65))],['Maraton (M)',fmt(predict(vd,42195)/42.195)],['Eşik (T)',fmt(paceAt(vd*.88))],['Interval (I)',fmt(paceAt(vd*.98))],['Tekrar (R)',fmt(paceAt(vd*.98)-15)]].map(z=>'<tr><td>'+z[0]+'</td><td>'+z[1]+'</td></tr>').join('')+'</table>':'';
+ let q=ok?'Sonraki koşu mesafesini gir.':need;
+ if(ok&&n>=1.5&&n<=100){const e=predict(vd,n*1000),g=s*Math.pow(n/km,1.06);
+  q=out(fmt(e),'tahmini süre, pace '+fmt(e/n)+' dk/km<br>İkinci yöntem (Riegel): '+fmt(g))}
+ else if(ok&&n>0)q='Mesafe 1,5 ile 100 km arasında olmalı.';
+ $('prOut').innerHTML=q;
+ try{localStorage.setItem('kosu',JSON.stringify([...document.querySelectorAll('input')].map(i=>i.value)))}catch(e){}
+}
+try{const a=JSON.parse(localStorage.getItem('kosu'));a&&document.querySelectorAll('input').forEach((i,k)=>i.value=a[k]||'')}catch(e){}
+$('tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;draw()}};
+$('mode').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m;draw()}};
+$('quick').onclick=e=>{if(e.target.dataset.k){$('nd').value=e.target.dataset.k;draw()}};
+document.addEventListener('input',draw);
+draw();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
