@@ -33,24 +33,28 @@ body{cursor:pointer;min-height:100vh}
 #chart{position:relative}circle[data-pt]{cursor:pointer}
 #pop{position:absolute;z-index:5;width:190px;padding:12px;border-radius:16px;background:var(--card);border:2px solid var(--b);box-shadow:0 8px 24px #0006}
 #pop button,td button{background:#e11d48;color:#fff;box-shadow:none;padding:9px 14px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:62%;max-width:240px;min-width:0;height:44px;padding:8px 12px;font-size:16px}
+#full{position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 30px)}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-top:10px}.card .seg{margin-bottom:0}
+.out td{border-color:#ffffff55}
 </style></head><body><main>
 <header><h1 data-i="title"></h1><button id="lang"></button></header>
 <nav id="nav"></nav>
 <section id="pace">
 <div class="seg" id="mode"><button data-m="p" data-i="fp"></button><button data-m="t" data-i="ft"></button><button data-m="d" data-i="fd"></button></div>
-<div id="bd"><label data-i="dist"></label><input id="d" inputmode="decimal"></div>
+<div id="bd"><label data-i="dist"></label><input id="d" inputmode="decimal"><div class="seg" data-q="d"></div></div>
 <div id="bt"><label data-i="time"></label><div class="row" data-hms="t"></div></div>
 <div id="bp"><label data-i="pacekm"></label><div class="row" data-ms="p"></div></div>
 <div class="out" id="paceOut"></div></section>
-<section id="last"><label data-i="ld"></label><input id="ld" inputmode="decimal"><label data-i="lt"></label><div class="row" data-hms="l"></div></section>
+<section id="last"><label data-i="ld"></label><input id="ld" inputmode="decimal"><div class="seg" data-q="ld"></div><label data-i="lt"></label><div class="row" data-hms="l"></div></section>
 <section id="vdot"><div class="out" id="vOut"></div><div id="zones"></div></section>
-<section id="pred"><label data-i="nd"></label><input id="nd" inputmode="decimal"><div class="seg" data-q="nd"></div><div class="out" id="prOut"></div><p data-i="note"></p></section>
+<section id="pred"><label data-i="nd"></label><input id="nd" inputmode="decimal"><div class="seg" data-q="nd"></div><label data-i="race"></label><input id="race" type="date"><div id="plan"></div><p data-i="note"></p></section>
 <section id="goal"><label data-i="gd"></label><input id="gd" inputmode="decimal"><div class="seg" data-q="gd"></div><label data-i="gt"></label><div class="row" data-hms="g"></div>
 <div class="out" id="gOut"></div><h2 data-i="split"></h2><div class="seg" id="split"><button data-s="0" data-i="even"></button><button data-s="1" data-i="neg"></button></div><div id="splits"></div></section>
-<section id="hist"><label data-i="date"></label><input id="date" type="date"><button class="go" id="save" data-i="save"></button><p id="msg"></p><h2 data-i="chart"></h2><div id="chart"></div></section>
-</main><script>
-const L={tr:{title:'Koşu Hesaplayıcı',tabs:['Pace','VDOT','Tahmin','Hedef','Geçmiş'],fp:'Pace bul',ft:'Süre bul',fd:'Mesafe bul',dist:'Mesafe (km)',time:'Süre',pacekm:'Pace (/km)',ld:'Son koşu mesafesi (km)',lt:'Son koşu süresi',nd:'Sonraki mesafe (km)',gd:'Hedef mesafe (km)',gt:'Hedef süre',split:'Yarış split planı',even:'Eşit tempo',neg:'Negatif split',date:'Koşu tarihi',save:'Koşuyu kaydet',chart:'Son 3 ayın VDOT grafiği',note:'Tahmin, son koşunun tam eforla yapıldığını varsayar.',empty:'Değerleri gir.',need:'En az 1,5 km ve 3:30 süren, tam eforlu bir koşu gir.',pred:'Tahmini süre',req:'Gereken VDOT',cur:'Mevcut VDOT',gap:'Fark',done:'Hedef mevcut formunun içinde.',pace:'Hedef pace',saved:'Kaydedildi.',none:'Son 3 ayda kayıt yok.',km:'Km',pc:'Pace',cum:'Geçiş',z:['Kolay','Maraton','Eşik','Interval','Tekrar'],half:'Yarı',full:'Maraton'},
-en:{title:'Running Calculator',tabs:['Pace','VDOT','Predict','Goal','History'],fp:'Find pace',ft:'Find time',fd:'Find distance',dist:'Distance (km)',time:'Time',pacekm:'Pace (/km)',ld:'Last run distance (km)',lt:'Last run time',nd:'Next distance (km)',gd:'Goal distance (km)',gt:'Goal time',split:'Race split plan',even:'Even pace',neg:'Negative split',date:'Run date',save:'Save run',chart:'VDOT, last 3 months',note:'The prediction assumes your last run was an all-out effort.',empty:'Enter your values.',need:'Enter an all-out run of at least 1.5 km and 3:30.',pred:'Predicted time',req:'Required VDOT',cur:'Current VDOT',gap:'Gap',done:'This goal is within your current fitness.',pace:'Goal pace',saved:'Saved.',none:'No runs in the last 3 months.',km:'Km',pc:'Pace',cum:'Elapsed',z:['Easy','Marathon','Threshold','Interval','Repetition'],half:'Half',full:'Marathon'}};
+<section id="hist"><label data-i="date"></label><input id="date" type="date"><button class="go" id="save" data-i="save"></button><p id="msg"></p><h2 data-i="chart"></h2><div id="chart"></div><button class="go" id="open" data-i="all"></button></section>
+</main><div id="full" hidden></div><script>
+const L={tr:{race:'Yarış ne zaman?',sc:['Düşük antrenman','Orta antrenman','En iyi antrenman'],wk:'hafta kaldı',pick:'İleri bir yarış tarihi seç.',est:'Gelişim değerleri kaba varsayımdır; garanti değildir.',all:'Tüm kayıtlarım',close:'Kapat',edit:'Düzenle',del:'Sil',sure:'Emin misin?',upd:'Güncelle',cancel:'Vazgeç',empty2:'Henüz kayıt yok.',title:'Koşu Hesaplayıcı',tabs:['Pace','VDOT','Tahmin','Hedef','Geçmiş'],fp:'Pace bul',ft:'Süre bul',fd:'Mesafe bul',dist:'Mesafe (km)',time:'Süre',pacekm:'Pace (/km)',ld:'Son koşu mesafesi (km)',lt:'Son koşu süresi',nd:'Sonraki mesafe (km)',gd:'Hedef mesafe (km)',gt:'Hedef süre',split:'Yarış split planı',even:'Eşit tempo',neg:'Negatif split',date:'Koşu tarihi',save:'Koşuyu kaydet',chart:'Son 1 yılın VDOT değişimi',note:'Tahmin, son koşunun tam eforla yapıldığını varsayar.',empty:'Değerleri gir.',need:'En az 1,5 km ve 3:30 süren, tam eforlu bir koşu gir.',pred:'Tahmini süre',req:'Gereken VDOT',cur:'Mevcut VDOT',gap:'Fark',done:'Hedef mevcut formunun içinde.',pace:'Hedef pace',saved:'Kaydedildi.',none:'Son 1 yılda kayıt yok.',km:'Km',pc:'Pace',cum:'Geçiş',z:['Kolay','Maraton','Eşik','Interval','Tekrar'],half:'Yarı',full:'Maraton'},
+en:{race:'When is the race?',sc:['Light training','Moderate training','Best training'],wk:'weeks to go',pick:'Pick a future race date.',est:'Improvement rates are rough assumptions, not a guarantee.',all:'All my runs',close:'Close',edit:'Edit',del:'Delete',sure:'Are you sure?',upd:'Update',cancel:'Cancel',empty2:'No runs yet.',title:'Running Calculator',tabs:['Pace','VDOT','Predict','Goal','History'],fp:'Find pace',ft:'Find time',fd:'Find distance',dist:'Distance (km)',time:'Time',pacekm:'Pace (/km)',ld:'Last run distance (km)',lt:'Last run time',nd:'Next distance (km)',gd:'Goal distance (km)',gt:'Goal time',split:'Race split plan',even:'Even pace',neg:'Negative split',date:'Run date',save:'Save run',chart:'VDOT, last 12 months',note:'The prediction assumes your last run was an all-out effort.',empty:'Enter your values.',need:'Enter an all-out run of at least 1.5 km and 3:30.',pred:'Predicted time',req:'Required VDOT',cur:'Current VDOT',gap:'Gap',done:'This goal is within your current fitness.',pace:'Goal pace',saved:'Saved.',none:'No runs in the last 12 months.',km:'Km',pc:'Pace',cum:'Elapsed',z:['Easy','Marathon','Threshold','Interval','Repetition'],half:'Half',full:'Marathon'}};
 const $=i=>document.getElementById(i),all=s=>document.querySelectorAll(s);
 all('[data-hms],[data-ms]').forEach(e=>{const p=e.dataset.hms||e.dataset.ms;e.innerHTML=(e.dataset.hms?['h','m','s']:['m','s']).map(u=>`<input id="${p+u}" inputmode="numeric" placeholder="${{h:'sa/h',m:'dk/min',s:'sn/sec'}[u]}">`).join('')});
 let st={lang:'tr',tab:0,mode:'p',neg:0,v:{},runs:[]};
@@ -84,7 +88,8 @@ $('vOut').innerHTML=ok?out(vd.toFixed(1),`VDOT, ${fmt(s/k)} /km`):T.need;
 const z=ok?[fmt(paceAt(vd*.74))+' – '+fmt(paceAt(vd*.65)),fmt(predict(vd,42195)/42.195),fmt(paceAt(vd*.88)),fmt(paceAt(vd*.98)),fmt(paceAt(vd*.98)-15)]:[];
 $('zones').innerHTML='<table>'+z.map((x,i)=>`<tr><td>${T.z[i]}</td><td>${x} /km</td></tr>`).join('')+'</table>';
 const n=num('nd');
-$('prOut').innerHTML=ok&&n>=1.5&&n<=100?out(fmt(predict(vd,n*1000)),`${T.pred}, ${fmt(predict(vd,n*1000)/n)} /km<br>Riegel: ${fmt(s*(n/k)**1.06)}`):ok?T.empty:T.need;
+const wk=(Date.parse($('race').value)-Date.parse(iso(now)))/6048e5;
+$('plan').innerHTML=ok&&n>=1.5&&n<=100&&wk>0?`<div class="out"><b>${Math.ceil(wk)} ${T.wk}</b><table>${[1.5,3.5,6].map((mx,i)=>{const nv=vd+mx*(1-Math.exp(-wk/20)),tm=predict(nv,n*1000);return `<tr><td>${T.sc[i]}<br><small>VDOT ${nv.toFixed(1)}</small></td><td><b>${fmt(tm)}</b><br><small>${fmt(tm/n)} /km</small></td></tr>`}).join('')}</table><small>${T.est}</small></div>`:`<p>${ok?T.pick:T.need}</p>`;
 const g=num('gd'),gs=secs('g'),gok=valid(g,gs);
 let h=T.empty,rows='';
 if(gok){const r=vdot(g*1000,gs/60);
@@ -94,15 +99,22 @@ const at=x=>gs/g*(st.neg?(x<=g/2?1.01*x:1.01*g/2+.99*(x-g/2)):x);
 let prev=0,a=0;for(let i=1;a<g;i++){const x=Math.min(i,g),c=at(x);rows+=`<tr><td>${+x.toFixed(2)}</td><td>${fmt((c-prev)/(x-a))}</td><td>${fmt(c)}</td></tr>`;prev=c;a=x}}
 $('gOut').innerHTML=h;
 $('splits').innerHTML=rows?`<table><tr><th>${T.km}</th><th>${T.pc}</th><th>${T.cum}</th></tr>${rows}</table>`:'';
-const from=iso(new Date(now-92*864e5));
+const from=iso(new Date(now-365*864e5));
 const r=st.runs.filter(x=>x.date>=from).sort((a,b)=>a.date.localeCompare(b.date));
 if(r.length){const v=r.map(x=>x.vd),lo=Math.min(...v)-1,hi=Math.max(...v)+1,t0=Date.parse(from),span=Date.parse(iso(now))-t0;
 const P=r.map(x=>[30+(Date.parse(x.date)-t0)/span*300,150-(x.vd-lo)/(hi-lo)*130,x.vd]);
-$('chart').innerHTML=`<svg viewBox="0 0 350 170"><polyline points="${P.map(q=>q[0]+','+q[1])}" fill="none" stroke="#7b2ff7" stroke-width="4"/>${P.map((q,j)=>`<circle cx="${q[0]}" cy="${q[1]}" r="6" fill="#ff2d6f"/><circle data-pt="${st.runs.indexOf(r[j])}" cx="${q[0]}" cy="${q[1]}" r="16" fill="transparent"/><text x="${q[0]}" y="${q[1]-10}" font-size="11" text-anchor="middle" fill="currentColor">${q[2].toFixed(1)}</text>`).join('')}<text x="10" y="165" font-size="10" fill="currentColor">${from}</text><text x="340" y="165" font-size="10" text-anchor="end" fill="currentColor">${iso(now)}</text></svg>`}
+$('chart').innerHTML=`<svg viewBox="0 0 350 170"><polyline points="${P.map(q=>q[0]+','+q[1])}" fill="none" stroke="#7b2ff7" stroke-width="4"/>${P.map((q,j)=>`<circle cx="${q[0]}" cy="${q[1]}" r="6" fill="#ff2d6f"/><circle data-pt="${st.runs.indexOf(r[j])}" cx="${q[0]}" cy="${q[1]}" r="16" fill="transparent"/><text x="${q[0]}" y="${q[1]-10}" font-size="11" text-anchor="middle" fill="currentColor">${P.length<13?q[2].toFixed(1):''}</text>`).join('')}<text x="10" y="165" font-size="10" fill="currentColor">${from}</text><text x="340" y="165" font-size="10" text-anchor="end" fill="currentColor">${iso(now)}</text></svg>`}
 else $('chart').textContent=T.none;
-all('input:not(#date)').forEach(i=>st.v[i.id]=i.value);
+all('main input:not(#date)').forEach(i=>st.v[i.id]=i.value);
+full();
 try{localStorage.setItem('kosu2',JSON.stringify(st))}catch(e){}
 }
+let isOpen=false,edit=-1,sure=-1;
+function full(){const F=$('full'),T=L[st.lang];F.hidden=!isOpen;document.body.style.overflow=isOpen?'hidden':'';if(!isOpen)return;
+const rows=st.runs.map((x,i)=>[x,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([x,i])=>{
+if(i==edit){const c=Math.round(x.s);return `<div class="card"><input id="ed" type="date" value="${x.date}"><label>${T.dist}</label><input id="ek" inputmode="decimal" value="${x.k}"><label>${T.time}</label><div class="row">${[['eh',c/3600|0],['em',c/60%60|0],['es',c%60]].map(([id,v])=>`<input id="${id}" inputmode="numeric" value="${v}">`).join('')}</div><p id="err"></p><div class="seg"><button class="on" data-upd="${i}">${T.upd}</button><button data-cancel="1">${T.cancel}</button></div></div>`}
+return `<div class="card"><b>${x.date}</b><br>${x.k} km · ${fmt(x.s)} · ${fmt(x.s/x.k)} /km · VDOT ${x.vd.toFixed(1)}<div class="seg"><button data-edit="${i}">${T.edit}</button><button data-fdel="${i}">${sure==i?T.sure:T.del}</button></div></div>`}).join('');
+F.innerHTML=`<header><h2>${T.all}</h2><button id="shut">${T.close}</button></header>${rows||`<p>${T.empty2}</p>`}`}
 function popup(c){const x=st.runs[c.dataset.pt],tr=st.lang=='tr',box=$('chart'),p=document.createElement('div');
 p.id='pop';p.innerHTML=`<b>${x.date}</b><br>VDOT: ${x.vd.toFixed(1)}<br>${L[st.lang].dist}: ${x.k}<br>${L[st.lang].time}: ${fmt(x.s)}<br>Pace: ${fmt(x.s/x.k)} /km<br><button data-del="${c.dataset.pt}">${tr?'Sil':'Delete'}</button>`;
 box.appendChild(p);const a=c.getBoundingClientRect(),o=box.getBoundingClientRect();
@@ -112,6 +124,14 @@ if(e.target.dataset&&e.target.dataset.pt!==undefined){$('pop')?.remove();popup(e
 const b=e.target.closest('button');
 if(!b){if(!e.target.closest('#pop'))$('pop')?.remove();return}
 $('pop')?.remove();const D=b.dataset;$('msg').textContent='';
+if(b.id=='open'){isOpen=true;edit=sure=-1}
+if(b.id=='shut')isOpen=false;
+if(D.edit){edit=+D.edit;sure=-1}
+if(D.cancel)edit=-1;
+if(D.fdel){if(sure==+D.fdel){st.runs.splice(sure,1);sure=edit=-1}else sure=+D.fdel}
+if(D.upd){const k=num('ek'),t=secs('e'),date=$('ed').value;
+if(!date||!valid(k,t)){$('err').textContent=L[st.lang].need;return}
+st.runs[+D.upd]={date,k,s:t,vd:vdot(k*1000,t/60)};edit=-1}
 if(b.id=='lang')st.lang=st.lang=='tr'?'en':'tr';
 if(D.t)st.tab=+D.t;if(D.m)st.mode=D.m;if(D.s)st.neg=+D.s;
 if(D.k)$(b.parentNode.dataset.q).value=D.k;
@@ -119,7 +139,7 @@ if(D.del)st.runs.splice(+D.del,1);
 if(b.id=='save'){const k=num('ld'),s=secs('l'),date=$('date').value;
 if(valid(k,s)&&date){st.runs.push({date,k,s,vd:vdot(k*1000,s/60)});$('msg').textContent=L[st.lang].saved}else $('msg').textContent=L[st.lang].need}
 draw()});
-document.addEventListener('input',draw);
+document.addEventListener('input',e=>{if(!e.target.closest('#full'))draw()});
 draw();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
